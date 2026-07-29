@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>重庆 · 釜山 · 首尔行程地图</title>
+  <meta name="description" content="9月6日至9月12日重庆出发，经上海前往釜山、首尔的行程地图与时间轴。" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: rgba(255,255,255,.88);
+      --text: #172033;
+      --muted: #6b7280;
+      --line: rgba(15,23,42,.12);
+      --blue: #2563eb;
+      --sky: #0ea5e9;
+      --orange: #f97316;
+      --green: #16a34a;
+      --red: #ef4444;
+      --purple: #7c3aed;
+      --shadow: 0 18px 48px rgba(15, 23, 42, .12);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(14,165,233,.20), transparent 30%),
+        radial-gradient(circle at 90% 10%, rgba(124,58,237,.14), transparent 26%),
+        linear-gradient(180deg, #eef7ff 0%, var(--bg) 42%, #fff 100%);
+      color: var(--text);
+    }
+    a { color: inherit; text-decoration: none; }
+    .app { max-width: 1180px; margin: 0 auto; padding: 22px 16px 48px; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,.68);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+    }
+    .intro { padding: 26px; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(37,99,235,.10);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 56px); line-height: 1.02; letter-spacing: -.04em; }
+    .subtitle { margin: 16px 0 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .chip {
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: #334155;
+      font-weight: 650;
+    }
+    #map { height: 100%; min-height: 420px; }
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      margin-bottom: 18px;
+      background: rgba(245,247,251,.82);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 18px;
+      overflow-x: auto;
+      box-shadow: 0 10px 28px rgba(15,23,42,.08);
+    }
+    .tab {
+      flex: 0 0 auto;
+      border: 0;
+      cursor: pointer;
+      padding: 10px 15px;
+      border-radius: 999px;
+      background: transparent;
+      color: #475569;
+      font-weight: 750;
+      font-size: 14px;
+    }
+    .tab.active { background: var(--text); color: #fff; }
+    .grid {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 18px;
+    }
+    .side { align-self: start; position: sticky; top: 78px; padding: 18px; }
+    .side h2, .content h2 { margin: 0 0 12px; font-size: 19px; letter-spacing: -.02em; }
+    .summary-list { display: grid; gap: 10px; }
+    .summary-item {
+      padding: 13px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+    .summary-item b { display: block; font-size: 14px; margin-bottom: 3px; }
+    .summary-item span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .content { padding: 18px; }
+    .day-title { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .day-title h2 { margin: 0; font-size: 28px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(37,99,235,.10);
+      color: var(--blue);
+    }
+    .tag.warn { background: rgba(249,115,22,.12); color: #c2410c; }
+    .route-note {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(37,99,235,.18);
+      background: rgba(37,99,235,.06);
+      color: #334155;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    .timeline { position: relative; display: grid; gap: 12px; }
+    .item {
+      display: grid;
+      grid-template-columns: 88px minmax(0,1fr);
+      gap: 12px;
+      padding: 15px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(15,23,42,.05);
+    }
+    .time { color: var(--muted); font-weight: 800; font-size: 13px; padding-top: 3px; }
+    .item h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .meta { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 0; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .desc { margin: 8px 0 0; color: #475569; line-height: 1.65; font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--text);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .btn.alt { background: #eef2ff; color: #3730a3; }
+    .btn.search { background: #fff1f2; color: #be123c; }
+    .section { margin-top: 18px; }
+    .notice {
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: #fff7ed;
+      color: #9a3412;
+      border: 1px solid rgba(249,115,22,.22);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+    .leaflet-popup-content { font-family: inherit; line-height: 1.55; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+    @media (max-width: 860px) {
+      .hero, .grid { grid-template-columns: 1fr; }
+      #map { min-height: 360px; }
+      .side { position: static; }
+      .item { grid-template-columns: 1fr; }
+      .time { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="panel intro">
+        <div class="kicker">✈️ 9月6日出发 · 釜山 + 首尔</div>
+        <h1>重庆 · 釜山 · 首尔<br />行程地图</h1>
+        <p class="subtitle">根据你的 5 张截图整理：9 月 6 日重庆经上海飞釜山，9 月 7 日釜山游玩，9 月 8 日转首尔，9 月 11 日晚从仁川飞回重庆。页面已按“可部署静态站点”制作，适合 GitHub Pages 或 Vercel。</p>
+        <div class="chips">
+          <span class="chip">MU5424 · 重庆江北 T3 → 上海浦东 T1</span>
+          <span class="chip">MU8605 · 上海浦东 T1 → 釜山金海</span>
+          <span class="chip">OZ353 · 首尔仁川 T2 → 重庆江北 T3</span>
+          <span class="chip">Urbanstay Busan Songdo Beach</span>
+          <span class="chip">Stay JADE · 首尔</span>
+        </div>
+      </div>
+      <div class="panel"><div id="map"></div></div>
+    </section>
+
+    <nav class="tabs" id="tabs"></nav>
+
+    <section class="grid">
+      <aside class="panel side">
+        <h2>硬信息</h2>
+        <div class="summary-list">
+          <div class="summary-item"><b>出行日期</b><span>9 月 6 日至 9 月 12 日凌晨，共 6 天 5 晚。</span></div>
+          <div class="summary-item"><b>城市路径</b><span>重庆 → 上海 → 釜山 → 首尔 → 重庆。</span></div>
+          <div class="summary-item"><b>已订酒店</b><span>9/7-9/8：Urbanstay Busan Songdo Beach；9/8-9/11：Stay JADE。</span></div>
+          <div class="summary-item"><b>待确认</b><span>9/6 晚住宿、部分餐厅、釜山“奥莱/奥菜”项目、卡丁车具体店铺、Stay JADE 精确地址。</span></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--blue)"></i>景点</span>
+          <span><i class="dot" style="background:var(--orange)"></i>住宿</span>
+          <span><i class="dot" style="background:var(--green)"></i>交通</span>
+          <span><i class="dot" style="background:var(--red)"></i>餐饮</span>
+        </div>
+      </aside>
+
+      <section class="panel content" id="content"></section>
+    </section>
+  </main>
+
+  <script>
+    const days = [
+      {
+        id: "all",
+        label: "总览",
+        title: "全程路线",
+        date: "9月6日 - 9月12日",
+        note: "跨城市移动较多，第一天和最后一天以交通为主；釜山停留偏短，建议不要塞太多点。",
+        items: []
+      },
+      {
+        id: "d1",
+        label: "9/6 抵达釜山",
+        title: "重庆经上海飞釜山",
+        date: "周日 · 重庆 / 上海 / 釜山",
+        note: "硬约束：08:20 从重庆江北 T3 起飞，10:45 到上海浦东 T1；13:35 从上海浦东 T1 起飞，16:50 到釜山金海国际航站楼。晚上初步计划为吃饭 + 游艇烟花 + 拍照。",
+        items: [
+          {
+            time: "08:20 - 10:45",
+            name: "东方航空 MU5424",
+            type: "transport",
+            place: "重庆江北 T3 → 上海浦东 T1",
+            lat: 29.7192,
+            lng: 106.6417,
+            desc: "出行人 PAN/RUI。截图显示航班已出票，飞行约 2 小时 25 分钟。",
+            tags: ["航班", "已出票"]
+          },
+          {
+            time: "13:35 - 16:50",
+            name: "东方航空 MU8605",
+            type: "transport",
+            place: "上海浦东 T1 → 釜山金海国际航站楼",
+            lat: 35.1796,
+            lng: 128.9382,
+            desc: "截图显示实际承运为上海航空 FM829，飞行约 2 小时 15 分钟。",
+            tags: ["航班", "已出票"]
+          },
+          {
+            time: "傍晚",
+            name: "金海国际机场 → 海云台/酒店",
+            type: "transport",
+            place: "釜山",
+            lat: 35.1587,
+            lng: 129.1604,
+            desc: "初步计划写的是“金海国际机场——海云台温德姆（机场大巴 or 包车）”。截图里的酒店订单从 9/7 才开始，因此 9/6 晚住宿需要再确认。",
+            tags: ["机场交通", "待确认"]
+          },
+          {
+            time: "晚上",
+            name: "游艇看烟花 + 拍照",
+            type: "spot",
+            place: "海云台 / 水营湾游艇码头方向",
+            lat: 35.1575,
+            lng: 129.142,
+            desc: "群公告写了“购买 pass 卡，后面项目基本不用再花钱”。建议落地当天只安排轻松项目，不再加远距离景点。",
+            tags: ["夜景", "拍照", "Pass"]
+          },
+          {
+            time: "晚上",
+            name: "晚餐",
+            type: "food",
+            place: "待定",
+            lat: 35.1587,
+            lng: 129.1604,
+            desc: "截图中晚餐未定。建议先按住宿点附近找烤肉、海鲜汤或猪肉汤饭，不要为了名店折返。",
+            tags: ["待定"]
+          }
+        ]
+      },
+      {
+        id: "d2",
+        label: "9/7 釜山",
+        title: "海云台看海 + 釜山项目 + 转住松岛",
+        date: "周一 · 釜山",
+        note: "这天初步计划为上午海云台看海，中午吃饭待定，下午釜山项目、卡丁车，再转战松岛海滩酒店。",
+        items: [
+          {
+            time: "上午",
+            name: "海云台看海观景",
+            type: "spot",
+            place: "海云台海水浴场",
+            lat: 35.1587,
+            lng: 129.1604,
+            desc: "适合作为釜山第一天的轻松开场。若前一晚睡得晚，可以只做海边散步和咖啡。",
+            tags: ["看海", "轻松"]
+          },
+          {
+            time: "中午",
+            name: "午餐",
+            type: "food",
+            place: "海云台 / 广安里 / 松岛之间待定",
+            lat: 35.1532,
+            lng: 129.1187,
+            desc: "截图中午餐待定。建议跟随当天动线选择，不要在海云台与松岛之间反复折返。",
+            tags: ["待定"]
+          },
+          {
+            time: "下午",
+            name: "釜山奥莱/奥菜项目",
+            type: "spot",
+            place: "待确认",
+            lat: 35.1019,
+            lng: 129.1238,
+            desc: "截图文字疑似“釜山奥莱/奥菜”，具体项目名需要确认。页面暂以釜山南部海岸观景点占位，避免误导导航。",
+            tags: ["待确认"]
+          },
+          {
+            time: "下午",
+            name: "卡丁车",
+            type: "spot",
+            place: "待确认",
+            lat: 35.1152,
+            lng: 129.0422,
+            desc: "群公告写“pass 卡可用”。建议确认具体店铺、营业时间和是否需要预约。",
+            tags: ["Pass", "待确认"]
+          },
+          {
+            time: "入住",
+            name: "Urbanstay Busan Songdo Beach",
+            type: "hotel",
+            place: "松岛海滩",
+            lat: 35.0769,
+            lng: 129.0182,
+            desc: "携程截图显示：9 月 7 日入住，9 月 8 日离店，家庭二室房 1 间。",
+            tags: ["已订酒店", "1晚"]
+          },
+          {
+            time: "晚上",
+            name: "晚餐",
+            type: "food",
+            place: "松岛海滩附近待定",
+            lat: 35.0769,
+            lng: 129.0182,
+            desc: "截图中晚餐待定。住在松岛后，晚上建议以酒店周边为主，减少夜间跨区交通。",
+            tags: ["待定"]
+          }
+        ]
+      },
+      {
+        id: "d3",
+        label: "9/8 釜山→首尔",
+        title: "松岛缆车后转战首尔",
+        date: "周二 · 釜山 / 首尔",
+        note: "上午松岛缆车，中午吃饭待定，下午转战首尔。当天有城市间移动，建议把釜山项目控制在松岛周边。",
+        items: [
+          {
+            time: "上午",
+            name: "松岛缆车",
+            type: "spot",
+            place: "Busan Air Cruise / 松岛海上缆车",
+            lat: 35.0764,
+            lng: 129.0177,
+            desc: "与 Urbanstay Busan Songdo Beach 顺路，适合放在退房前后。",
+            tags: ["看海", "顺路"]
+          },
+          {
+            time: "中午",
+            name: "午餐",
+            type: "food",
+            place: "松岛 / 釜山站附近待定",
+            lat: 35.1152,
+            lng: 129.0422,
+            desc: "如果下午坐 KTX 或其他交通去首尔，午餐建议靠近釜山站或出发点。",
+            tags: ["待定"]
+          },
+          {
+            time: "下午",
+            name: "转战首尔",
+            type: "transport",
+            place: "釜山站 → 首尔",
+            lat: 37.5547,
+            lng: 126.9707,
+            desc: "截图只写“转战首尔”，未显示车次。建议确认 KTX/飞机/包车方式，以及到达后到酒店的交通。",
+            tags: ["待确认交通"]
+          },
+          {
+            time: "入住",
+            name: "Stay JADE",
+            type: "hotel",
+            place: "首尔",
+            lat: 37.5665,
+            lng: 126.978,
+            desc: "携程截图显示：9 月 8 日入住，9 月 11 日离店，标准双人房（禁烟）1 间。当前截图未显示详细地址，地图用首尔市中心占位。",
+            tags: ["已订酒店", "3晚", "地址待确认"]
+          }
+        ]
+      },
+      {
+        id: "d4",
+        label: "9/9 首尔",
+        title: "首尔自由安排日",
+        date: "周三 · 首尔",
+        note: "截图没有 9/9 的具体安排。这里先留为自由安排日，适合放购物、咖啡、弘大/明洞/圣水洞等城市内项目。",
+        items: [
+          {
+            time: "全天",
+            name: "首尔市内自由安排",
+            type: "spot",
+            place: "首尔",
+            lat: 37.5665,
+            lng: 126.978,
+            desc: "建议等你补充想去的店或截图后再细化。为了顺路，最好一天只选一个主区域。",
+            tags: ["待补充"]
+          }
+        ]
+      },
+      {
+        id: "d5",
+        label: "9/10 首尔",
+        title: "首尔机动日",
+        date: "周四 · 首尔",
+        note: "截图没有 9/10 的具体安排。可以作为购物、预约制项目、补拍照或下雨备用日。",
+        items: [
+          {
+            time: "全天",
+            name: "首尔机动安排",
+            type: "spot",
+            place: "首尔",
+            lat: 37.5665,
+            lng: 126.978,
+            desc: "如果有美容、写真、热门餐厅或展览，建议优先放这天，因为 9/11 晚上要去机场。",
+            tags: ["待补充", "备用日"]
+          }
+        ]
+      },
+      {
+        id: "d6",
+        label: "9/11 返程",
+        title: "首尔退房 + 仁川飞重庆",
+        date: "周五 · 首尔 / 重庆",
+        note: "硬约束：9 月 11 日 22:00 从首尔仁川 T2 起飞，9 月 12 日 01:15 抵达重庆江北 T3。",
+        items: [
+          {
+            time: "白天",
+            name: "首尔轻量收尾",
+            type: "spot",
+            place: "酒店周边 / 市中心",
+            lat: 37.5665,
+            lng: 126.978,
+            desc: "最后一天建议只安排酒店附近、寄存行李方便的区域；避免去太远的郊区。",
+            tags: ["轻量", "行李友好"]
+          },
+          {
+            time: "傍晚",
+            name: "前往仁川机场",
+            type: "transport",
+            place: "首尔 → 仁川国际机场 T2",
+            lat: 37.4602,
+            lng: 126.4407,
+            desc: "建议预留充足机场交通和退税/值机时间。截图显示从首尔仁川 T2 出发。",
+            tags: ["机场交通"]
+          },
+          {
+            time: "22:00 - 01:15+1",
+            name: "韩亚航空 OZ353",
+            type: "transport",
+            place: "首尔仁川 T2 → 重庆江北 T3",
+            lat: 29.7192,
+            lng: 106.6417,
+            desc: "截图显示当地 9 月 12 日 01:15 抵达重庆江北 T3，飞行约 4 小时 15 分钟。",
+            tags: ["航班", "已出票"]
+          }
+        ]
+      }
+    ];
+
+    const typeColor = {
+      spot: "#2563eb",
+      hotel: "#f97316",
+      transport: "#16a34a",
+      food: "#ef4444"
+    };
+    const typeIcon = {
+      spot: "📍",
+      hotel: "🏨",
+      transport: "✈️",
+      food: "🍽️"
+    };
+
+    const map = L.map("map", { zoomControl: false, scrollWheelZoom: true }).setView([35.7, 127.7], 6);
+    L.control.zoom({ position: "topright" }).addTo(map);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap &copy; CARTO"
+    }).addTo(map);
+
+    let markers = [];
+    let routeLayer = null;
+
+    function mapsUrl(item) {
+      const query = encodeURIComponent(`${item.name} ${item.place || ""}`);
+      return `https://www.google.com/maps/search/?api=1&query=${query}`;
+    }
+
+    function xhsUrl(item) {
+      return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(item.name + " " + (item.place || ""))}`;
+    }
+
+    function iconHtml(item) {
+      const color = typeColor[item.type] || "#64748b";
+      return L.divIcon({
+        className: "",
+        html: `<div style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${color};color:white;border:3px solid white;box-shadow:0 8px 20px rgba(15,23,42,.22);font-size:15px">${typeIcon[item.type] || "•"}</div>`,
+        iconSize: [32,32],
+        iconAnchor: [16,16],
+        popupAnchor: [0,-18]
+      });
+    }
+
+    function clearMap() {
+      markers.forEach(marker => map.removeLayer(marker));
+      markers = [];
+      if (routeLayer) {
+        map.removeLayer(routeLayer);
+        routeLayer = null;
+      }
+    }
+
+    function renderMap(dayId) {
+      clearMap();
+      const selectedDays = dayId === "all" ? days.slice(1) : days.filter(day => day.id === dayId);
+      const points = [];
+      selectedDays.forEach(day => {
+        day.items.forEach(item => {
+          if (!item.lat || !item.lng) return;
+          const marker = L.marker([item.lat, item.lng], { icon: iconHtml(item) }).addTo(map);
+          marker.bindPopup(`<b>${item.name}</b><br>${item.time}<br><span style="color:#64748b">${item.desc}</span><br><a href="${mapsUrl(item)}" target="_blank">打开导航</a>`);
+          markers.push(marker);
+          points.push([item.lat, item.lng]);
+        });
+      });
+      if (points.length > 1) {
+        routeLayer = L.polyline(points, { color: "#2563eb", weight: 2.5, opacity: .46, dashArray: "7 7" }).addTo(map);
+      }
+      if (points.length) map.fitBounds(points, { padding: [36, 36], maxZoom: 11 });
+    }
+
+    function renderTabs(activeId) {
+      const tabs = document.getElementById("tabs");
+      tabs.innerHTML = days.map(day => `<button class="tab ${day.id === activeId ? "active" : ""}" data-day="${day.id}">${day.label}</button>`).join("");
+    }
+
+    function renderContent(dayId) {
+      const content = document.getElementById("content");
+      const day = days.find(item => item.id === dayId);
+      if (dayId === "all") {
+        content.innerHTML = `
+          <div class="day-title">
+            <h2>全程概览</h2>
+            <span class="tag">路线地图</span>
+            <span class="tag warn">含待确认项</span>
+          </div>
+          <p class="route-note">${day.note}</p>
+          <div class="timeline">
+            ${days.slice(1).map(d => `
+              <article class="item">
+                <div class="time">${d.date}</div>
+                <div>
+                  <h3>${d.label} · ${d.title}</h3>
+                  <p class="desc">${d.note}</p>
+                  <div class="meta">${d.items.slice(0, 4).map(item => `<span class="pill">${typeIcon[item.type] || "•"} ${item.name}</span>`).join("")}</div>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+          <div class="section">
+            <div class="notice">
+              <b>需要你确认的点：</b>9/6 晚住宿是否为海云台温德姆；“釜山奥莱/奥菜”的准确名称；卡丁车具体门店；Stay JADE 的详细地址；9/8 釜山到首尔的交通方式。
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      content.innerHTML = `
+        <div class="day-title">
+          <h2>${day.title}</h2>
+          <span class="tag">${day.date}</span>
+          ${day.items.some(item => item.tags && item.tags.includes("待确认")) ? `<span class="tag warn">有待确认项</span>` : ""}
+        </div>
+        <p class="route-note">${day.note}</p>
+        <div class="timeline">
+          ${day.items.map(item => `
+            <article class="item">
+              <div class="time">${item.time}</div>
+              <div>
+                <h3>${typeIcon[item.type] || "•"} ${item.name}</h3>
+                <div class="meta">
+                  <span class="pill">${item.place}</span>
+                  ${(item.tags || []).map(tag => `<span class="pill">${tag}</span>`).join("")}
+                </div>
+                <p class="desc">${item.desc}</p>
+                <div class="actions">
+                  <a class="btn" href="${mapsUrl(item)}" target="_blank" rel="noopener">打开导航</a>
+                  <a class="btn search" href="${xhsUrl(item)}" target="_blank" rel="noopener">小红书搜索</a>
+                </div>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function setDay(dayId) {
+      renderTabs(dayId);
+      renderContent(dayId);
+      renderMap(dayId);
+    }
+
+    document.getElementById("tabs").addEventListener("click", event => {
+      const button = event.target.closest(".tab");
+      if (!button) return;
+      setDay(button.dataset.day);
+    });
+
+    setDay("all");
+  </script>
+</body>
+</html>
